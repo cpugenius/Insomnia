@@ -64,6 +64,22 @@ enum HotspotFailoverRow {
         return StatusMenu.Item(title: title, kind: .info, symbol: symbol, help: help)
     }
 
+    /// The row while the priority list is on. The list needs no saved
+    /// passwords: the failover wakes a device over Bluetooth and joins
+    /// with the credentials it hands over, and skips one it can't wake.
+    /// So only an empty list or missing Location access is worth a word.
+    static func item(priorityList: [String], locationAuthorized: Bool) -> StatusMenu.Item {
+        let names = priorityList.map { "\u{201C}\($0)\u{201D}" }
+        guard !names.isEmpty else {
+            return StatusMenu.Item(title: "Hotspot failover off", kind: .info, symbol: symbol, help: "Add a hotspot to the list in Settings to turn failover on.")
+        }
+        guard locationAuthorized else {
+            return StatusMenu.Item(title: "Hotspot failover needs Location access", kind: .info, symbol: symbol, help: "Allow Location in Settings so Insomnia can find your hotspots.")
+        }
+        let order = names.count == 1 ? "joins \(names[0])" : "tries \(names.joined(separator: ", then "))"
+        return StatusMenu.Item(title: "Hotspot failover ready", kind: .info, symbol: symbol, help: "On. If Wi-Fi drops during a session, Insomnia \(order).")
+    }
+
     /// The row for the hotspot `ssid` configured now. nil while a hotspot
     /// is set but its password has not been checked yet, rather than a
     /// guess.

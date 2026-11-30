@@ -91,6 +91,42 @@ final class HotspotFailoverRowTests: XCTestCase {
         XCTAssertEqual(failoverRows(check), [])
     }
 
+    /// With the priority list on, the row ignores the leftover single
+    /// hotspot and its missing password: the list wakes devices over
+    /// Bluetooth and needs no saved passwords.
+    func testThePriorityListNeverAsksForAPassword() async {
+        let h = Harness()
+        defer { h.home.destroy() }
+        let manager = h.makeManager()
+        manager.config.hotspotSSID = "Matthew's iPad"
+        manager.config.hotspotPriorityEnabled = true
+        manager.config.priorityHotspots = ["Phone", "iPad"]
+        let status = RecordingStatusSource()
+        let check = HotspotPasswordCheck()
+        await check.refresh(ssid: "Matthew's iPad", peek: { nil })
+        func failoverRows() -> [StatusMenu.Item] {
+            StatusItemController.statusItems(manager: manager, status: status, hotspotPassword: check)
+                .filter { $0.symbol == HotspotFailoverRow.symbol }
+        }
+
+        XCTAssertEqual(failoverRows().map(\.title), ["Hotspot failover ready"])
+        XCTAssertEqual(failoverRows().first?.help, "On. If Wi-Fi drops during a session, Insomnia tries \u{201C}Phone\u{201D}, then \u{201C}iPad\u{201D}.")
+
+        // A report about the leftover single hotspot is not about the list.
+        status.hotspotPasswordReport = HotspotPasswordReport(ssid: "Matthew's iPad", problem: .missing)
+        XCTAssertEqual(failoverRows().map(\.title), ["Hotspot failover ready"])
+        // One about a listed hotspot already says what is wrong.
+        status.hotspotPasswordReport = HotspotPasswordReport(ssid: "iPad", problem: .unreadable)
+        XCTAssertEqual(failoverRows().map(\.title), [])
+    }
+
+    func testThePriorityListRowSaysOffOrNeedsLocation() {
+        XCTAssertEqual(HotspotFailoverRow.item(priorityList: [], locationAuthorized: true).title, "Hotspot failover off")
+        XCTAssertEqual(HotspotFailoverRow.item(priorityList: ["Phone"], locationAuthorized: false).title, "Hotspot failover needs Location access")
+        let one = HotspotFailoverRow.item(priorityList: ["Phone"], locationAuthorized: true)
+        XCTAssertEqual(one.help, "On. If Wi-Fi drops during a session, Insomnia joins \u{201C}Phone\u{201D}.")
+    }
+
     func testHotspotStatusSaysOffUntilANameIsSet() {
         let off = HotspotSetupStatus.of(ssid: "  ", passwordEntered: true, passwordNotice: nil, locationAuthorized: true)
         XCTAssertEqual(off.level, .off)

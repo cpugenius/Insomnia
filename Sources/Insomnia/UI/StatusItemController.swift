@@ -227,7 +227,8 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
     /// Peeks at the hotspot password for the failover row, without a
     /// keychain prompt. The row stays out until the first answer.
     private func recheckHotspotPassword() {
-        guard let secrets else { return }
+        // The priority list's row reads no password.
+        guard let secrets, !manager.config.hotspotPriorityEnabled else { return }
         let ssid = manager.config.hotspotSSID
         Task { [hotspotPassword] in await hotspotPassword.refresh(ssid: ssid, peek: secrets.peek) }
     }
@@ -1967,11 +1968,14 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         let ssid = manager.config.hotspotSSID
         let locationAuthorized = (status as? LiveStatusSource)?.locationPermission.isAuthorized ?? true
         // A report about an SSID edited away since is not shown.
-        let hotspotWarning = status.hotspotPasswordReport?.problem(for: ssid)?.menuLine
-        let failover = hotspotPassword.flatMap { check in
-            hotspotWarning == nil
-                ? HotspotFailoverRow.item(ssid: ssid, password: check.reading(for: ssid), locationAuthorized: locationAuthorized)
-                : nil
+        let priority = manager.config.hotspotPriorityEnabled
+        let hotspotWarning = status.hotspotPasswordReport?.problem(among: manager.config.hotspotsToJoin)?.menuLine
+        let failover = hotspotPassword.flatMap { check -> StatusMenu.Item? in
+            guard hotspotWarning == nil else { return nil }
+            // The list ignores `hotspotSSID` and needs no saved passwords.
+            return priority
+                ? HotspotFailoverRow.item(priorityList: manager.config.priorityHotspotList, locationAuthorized: locationAuthorized)
+                : HotspotFailoverRow.item(ssid: ssid, password: check.reading(for: ssid), locationAuthorized: locationAuthorized)
         }
         return StatusMenu.popoverItems(
             sessionActive: manager.isActive,

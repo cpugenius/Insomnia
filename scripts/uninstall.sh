@@ -1063,7 +1063,8 @@ if (( PURGE == 1 )); then
   remove_owned "$SESSION" "$APP_SUPPORT/config.json" "$APP_SUPPORT/backstop.sh" \
         "$APP_SUPPORT/unfinished-command.json" \
         "$LOG_DIR/insomnia.log" "$LOG_DIR/insomnia.log.1" \
-        "$LOG_DIR/handoffs.log" "$LOG_DIR/handoffs.log.1"
+        "$LOG_DIR/handoffs.log" "$LOG_DIR/handoffs.log.1" \
+        "$LOG_DIR/heat.csv" "$LOG_DIR/heat.csv.1"
   (( ${#kept_brightness[@]} > 0 )) || remove_owned "$STATE"
   collect_moved_aside_sessions
   if (( ${#MOVED_ASIDE[@]} > 0 )); then

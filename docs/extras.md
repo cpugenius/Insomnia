@@ -202,7 +202,7 @@ bodies marked private, so `log show` and other local programs see `<private>`
 in place of the text unless private data logging is enabled on the Mac. The
 backstop's lines go only to `insomnia.log`, which keeps the full text of both.
 The files in Application Support/Insomnia and Logs/Insomnia (config, session,
-journal, recovery lock, the record of a power command left running, the two
+journal, recovery lock, the record of a power command left running, the
 logs) are owner-only, mode 0600 with those two directories 0700, and one left
 looser by an older build is tightened the next time the app or the backstop
 opens it. Insomnia sets only these modes and
@@ -210,13 +210,21 @@ leaves any access control list (ACL) on these files and folders as it is, so
 an ACL someone added, or one inherited from a parent folder, can still give
 another account access (`ls -le` shows it). The LaunchAgent plist and the installed
 scripts hold no private data and keep the modes the installer gives them.
-`insomnia.log` and `handoffs.log` are capped at 1 MiB: a
-log past the cap is renamed to `insomnia.log.1` or `handoffs.log.1`,
+`insomnia.log`, `handoffs.log` and `heat.csv` are capped at 1 MiB: a
+log past the cap is renamed with `.1` added, such as `insomnia.log.1`,
 replacing the previous copy, and a new file starts. The cap does not apply
 to a log you replace with a symlink. Insomnia writes through the link and
 never rotates it, since the rename would move the link and not the file it
 points to, and it logs that once. You set up the link, so trimming the file
 it points to is up to you.
+
+During a session, Insomnia adds a row to `heat.csv` when the session starts and
+every five minutes after that: chip, battery and SSD temperature in Celsius,
+the macOS thermal state, whether Low Power Mode is in force, the power the
+whole Mac draws, the battery level, whether it is plugged in, whether the lid is
+closed, and the five processes using the most CPU. The two files together hold
+at least two weeks of rows, even with a session running around the clock. The temperatures come from a private macOS call, and
+a value macOS does not report is left empty.
 
 Insomnia makes one kind of network request, and only when you click "Check
 for updates" in Settings > General: two unauthenticated GETs at api.github.com,

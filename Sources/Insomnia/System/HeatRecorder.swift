@@ -115,14 +115,14 @@ struct HeatTemperatures: Equatable, Sendable {
 /// macOS without them leaves the temperatures empty.
 enum HeatSensors {
     private typealias ClientCreate = @convention(c) (CFAllocator?) -> Unmanaged<CFTypeRef>?
-    private typealias SetMatching = @convention(c) (CFTypeRef, CFDictionary) -> Int32
+    private typealias SetMatching = @convention(c) (CFTypeRef, CFDictionary) -> Void
     private typealias CopyServices = @convention(c) (CFTypeRef) -> Unmanaged<CFArray>?
     private typealias CopyProperty = @convention(c) (CFTypeRef, CFString) -> Unmanaged<CFTypeRef>?
-    private typealias CopyEvent = @convention(c) (CFTypeRef, Int64, Int32, Int64) -> Unmanaged<CFTypeRef>?
+    private typealias CopyEvent = @convention(c) (CFTypeRef, UInt32, UnsafeRawPointer?, UInt32) -> Unmanaged<CFTypeRef>?
     private typealias FloatValue = @convention(c) (CFTypeRef, Int32) -> Double
 
     /// kIOHIDEventTypeTemperature, and its level field.
-    private static let temperatureEvent: Int64 = 15
+    private static let temperatureEvent: UInt32 = 15
     private static let temperatureLevel: Int32 = 15 << 16
 
     static func read() -> [(name: String, celsius: Double)] {
@@ -138,11 +138,11 @@ enum HeatSensors {
               let floatValue = symbol("IOHIDEventGetFloatValue", as: FloatValue.self),
               let client = create(kCFAllocatorDefault)?.takeRetainedValue() else { return [] }
         // Apple's vendor page, temperature sensor usage.
-        _ = setMatching(client, ["PrimaryUsagePage": 0xff00, "PrimaryUsage": 5] as CFDictionary)
+        setMatching(client, ["PrimaryUsagePage": 0xff00, "PrimaryUsage": 5] as CFDictionary)
         guard let services = copyServices(client)?.takeRetainedValue() as? [CFTypeRef] else { return [] }
         return services.compactMap { service in
             guard let name = copyProperty(service, "Product" as CFString)?.takeRetainedValue() as? String,
-                  let event = copyEvent(service, temperatureEvent, 0, 0)?.takeRetainedValue() else { return nil }
+                  let event = copyEvent(service, temperatureEvent, nil, 0)?.takeRetainedValue() else { return nil }
             return (name, floatValue(event, temperatureLevel))
         }
     }

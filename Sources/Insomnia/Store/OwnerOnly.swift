@@ -2,7 +2,7 @@ import Darwin
 import Foundation
 
 /// Everything Insomnia writes under its own two directories is owner-only.
-/// insomnia.log and handoffs.log name SSIDs, tmux targets and processes;
+/// insomnia.log, handoffs.log and heat.csv name SSIDs, tmux targets and processes;
 /// the journal, session and config files say what the machine is doing.
 /// Files are created 0600 and the directories Insomnia owns 0700. A file or
 /// directory that already exists with a looser mode (an older build, a
@@ -15,11 +15,11 @@ import Foundation
 /// sleep disabled; a deny entry can be what keeps a session unreadable,
 /// which recovery treats as ended. A chmod that fails is reported, not
 /// dropped: once per path through `reportOnce` for the journal, config and
-/// lock, and as an error thrown after the line is written for the two logs.
+/// lock, and as an error thrown after the line is written for the logs.
 /// backstop.sh does the same for what it creates with `umask 077`, and
 /// tightens what an older build left loose.
 ///
-/// The two logs are also capped: past `maxLogBytes` the file is renamed to
+/// The logs are also capped: past `maxLogBytes` the file is renamed to
 /// `<name>.1`, replacing the previous `.1`, and the next line starts a new
 /// file. The rename runs under flock(2) on the file, with a check that the
 /// file held is still the one at the path, so two processes that both find
@@ -104,12 +104,15 @@ enum OwnerOnly {
     /// past `maxBytes` is rotated first so the line lands in a new file.
     /// The line is written even when a chmod or the rotation fails; the
     /// first such failure is then thrown so the caller can report it.
+    /// `header` is written first whenever the file is empty, so a new file
+    /// and the one after a rotation both start with it.
     /// `beforeRotating` runs once the file held is found past the cap and
     /// before its lock is taken; a throw from it ends the append there, with
     /// nothing rotated or written. Tests use it to rotate from outside first.
     static func appendToLog(
         _ text: String,
         at url: URL,
+        header: String = "",
         maxBytes: UInt64 = maxLogBytes,
         beforeRotating: () throws -> Void = {}
     ) throws {
@@ -134,7 +137,8 @@ enum OwnerOnly {
                 if let problem = tighten(fd: fd, path: url.path) { problems.append(problem) }
             }
         }
-        try writeAll(Data(text.utf8), to: fd, path: url.path)
+        let line = size(of: fd) == 0 ? header + text : text
+        try writeAll(Data(line.utf8), to: fd, path: url.path)
         if let first = problems.first { throw first }
     }
 
@@ -150,7 +154,7 @@ enum OwnerOnly {
         return UInt64(max(0, st.st_size))
     }
 
-    /// `<name>.1` next to the log: insomnia.log.1, handoffs.log.1.
+    /// `<name>.1` next to the log: insomnia.log.1, handoffs.log.1, heat.csv.1.
     static func rotated(_ url: URL) -> URL { url.appendingPathExtension("1") }
 
     /// What `rotateHeld` leaves the appender to do.

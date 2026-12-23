@@ -7,13 +7,13 @@ import Foundation
 /// Default layout:
 ///   ~/Applications/Insomnia.app/Contents/Resources/backstop.sh
 ///   ~/Library/Application Support/Insomnia/{session.json,state.json,config.json,unfinished-command.json}
-///   ~/Library/Logs/Insomnia/{insomnia.log,handoffs.log}
+///   ~/Library/Logs/Insomnia/{insomnia.log,handoffs.log,heat.csv}
 ///   ~/Library/LaunchAgents/com.insomnia.backstop.plist
 ///
 /// With INSOMNIA_HOME=/x:
 ///   /x/Insomnia.app/Contents/Resources/backstop.sh
 ///   /x/{session.json,state.json,config.json,unfinished-command.json}
-///   /x/Logs/{insomnia.log,handoffs.log}
+///   /x/Logs/{insomnia.log,handoffs.log,heat.csv}
 ///   /x/LaunchAgents/com.insomnia.backstop.plist
 struct Paths: Sendable, Equatable {
     static let environmentKey = "INSOMNIA_HOME"
@@ -111,10 +111,12 @@ struct Paths: Sendable, Equatable {
         return SessionCommand.isRequestID(id) ? id : nil
     }
 
-    /// Both logs are owner-only and rotate to `<name>.1` past
+    /// The logs are owner-only and rotate to `<name>.1` past
     /// `OwnerOnly.maxLogBytes`; uninstall.sh --purge removes the `.1` too.
     var logFile: URL { logs.appendingPathComponent("insomnia.log") }
     var handoffsLog: URL { logs.appendingPathComponent("handoffs.log") }
+    /// Temperatures and power draw during sessions (`HeatRecorder`).
+    var heatLog: URL { logs.appendingPathComponent("heat.csv") }
 
     var backstopPlist: URL { launchAgents.appendingPathComponent("\(Paths.backstopLabel).plist") }
 

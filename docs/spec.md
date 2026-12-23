@@ -1046,7 +1046,9 @@ ends owe nothing.
   Like `insomnia.log`, the file is owner-only (0600) and is renamed to
   `handoffs.log.1` once it passes 1 MiB (`OwnerOnly.swift`). A log the user
   replaced with a symlink is never rotated, so the cap does not hold for it:
-  the file it points to is the user's to manage.
+  the file it points to is the user's to manage. `heat.csv` follows the same
+  rules; `HeatRecorder.swift` adds a row to it at session start and every
+  five minutes during a session.
 - Path satisfied again after a gap longer than `nudgeThreshold` (default 90 s):
   - For every configured tmux target (`session:window.pane`), resolve the
     concrete pane, read its state and then its mark, the pane-scoped user

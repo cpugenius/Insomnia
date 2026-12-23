@@ -1919,7 +1919,7 @@ final class RecoveryScriptTests: XCTestCase {
     func testUninstallPurgeRemovesOwnedFilesAndEmptyDirectoriesOnly() throws {
         try fx.installMachinery()
         try fx.writeState(#"{"sleepDisabledByUs":false,"lowPowerSetByUs":false,"frozenProcesses":[],"dockerFrozen":false}"#)
-        for rotated in ["Logs/handoffs.log", "Logs/insomnia.log.1", "Logs/handoffs.log.1"] {
+        for rotated in ["Logs/handoffs.log", "Logs/insomnia.log.1", "Logs/handoffs.log.1", "Logs/heat.csv", "Logs/heat.csv.1"] {
             try "older lines\n".write(to: fx.home.appendingPathComponent(rotated), atomically: true, encoding: .utf8)
         }
         try fx.writeMarkerBackstop(at: fx.legacyBackstop, name: "legacy")
@@ -1929,6 +1929,7 @@ final class RecoveryScriptTests: XCTestCase {
         XCTAssertEqual(r.status, 0, r.stderr + r.stdout)
         for gone in [fx.state, fx.config, fx.logFile, fx.home.appendingPathComponent("Logs/handoffs.log"),
                      fx.home.appendingPathComponent("Logs/insomnia.log.1"), fx.home.appendingPathComponent("Logs/handoffs.log.1"),
+                     fx.home.appendingPathComponent("Logs/heat.csv"), fx.home.appendingPathComponent("Logs/heat.csv.1"),
                      fx.installedBackstop, fx.legacyBackstop, fx.plist, fx.app, fx.sudoers] {
             XCTAssertFalse(fx.exists(gone), gone.path)
         }

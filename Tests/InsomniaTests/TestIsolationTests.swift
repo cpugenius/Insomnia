@@ -36,7 +36,7 @@ final class TestIsolationTests: XCTestCase {
             paths.appSupport, paths.logs, paths.launchAgents,
             paths.sessionFile, paths.stateFile, paths.configFile, paths.backstopScript,
             paths.recoveryLock, paths.simulateLidFile,
-            paths.logFile, paths.handoffsLog, paths.backstopPlist,
+            paths.logFile, paths.handoffsLog, paths.heatLog, paths.backstopPlist,
         ]
     }
 

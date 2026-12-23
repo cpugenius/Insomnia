@@ -81,6 +81,7 @@ final class AppServices {
     private var lidActions: LidActions?
     private var floors: FloorRuleDriver?
     private var network: NetworkFailover?
+    private var heat: HeatRecorder?
     private var networkTask: Task<Void, Never>?
     private var lidTasks: [Task<Void, Never>] = []
     private var floorTasks: [Task<Void, Never>] = []
@@ -182,6 +183,12 @@ final class AppServices {
         // Apply the floors once: the battery may already be below one.
         powerChanged()
 
+        let heat = HeatRecorder(file: paths.heatLog) { [status] in
+            .init(lidClosed: status.lidClosed, batteryPercent: status.batteryPercent, pluggedIn: status.isCharging)
+        }
+        self.heat = heat
+        heat.start()
+
         let net = NetworkFailover(paths: paths, keychain: keychain, waker: SharingHotspotWaker(), notifier: notifier) { [weak manager] in
             manager?.config ?? Config()
         }
@@ -209,6 +216,8 @@ final class AppServices {
         stopLidSimulation()
         power.stop()
         power.onChange = nil
+        heat?.stop()
+        heat = nil
         sampleTimer?.cancel()
         sampleTimer = nil
         postOpenSampleTask?.cancel()
